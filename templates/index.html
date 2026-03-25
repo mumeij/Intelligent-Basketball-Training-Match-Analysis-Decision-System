@@ -1,0 +1,1477 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能篮球训练与比赛分析决策系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #1a56db;
+            --secondary-color: #3f83f8;
+            --accent-color: #e53e3e;
+            --light-color: #f7fafc;
+            --dark-color: #2d3748;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fa;
+            color: var(--dark-color);
+        }
+
+        .navbar {
+            background-color: var(--primary-color);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .sidebar {
+            background-color: white;
+            min-height: calc(100vh - 56px);
+            box-shadow: 2px 0 5px rgba(0,0,0,0.05);
+        }
+
+        .sidebar .nav-link {
+            color: var(--dark-color);
+            padding: 12px 20px;
+            border-radius: 0;
+            transition: all 0.2s;
+        }
+
+        .sidebar .nav-link:hover, .sidebar .nav-link.active {
+            background-color: var(--light-color);
+            color: var(--primary-color);
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .dashboard-card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            transition: transform 0.2s;
+            margin-bottom: 20px;
+        }
+
+        .dashboard-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .card-header {
+            background-color: var(--light-color);
+            border-bottom: 1px solid #e2e8f0;
+            font-weight: 600;
+        }
+
+        .stat-card {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .stat-label {
+            color: #718096;
+            font-size: 0.9rem;
+        }
+
+        .feature-icon {
+            width: 50px;
+            height: 50px;
+            background-color: var(--light-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            color: var(--primary-color);
+        }
+
+        .user-role {
+            background-color: var(--light-color);
+            border-radius: 20px;
+            padding: 5px 15px;
+            font-size: 0.8rem;
+            display: inline-block;
+        }
+
+        .coach-role { background-color: #e1f5fe; color: #0277bd; }
+        .player-role { background-color: #e8f5e9; color: #2e7d32; }
+        .analyst-role { background-color: #f3e5f5; color: #7b1fa2; }
+        .manager-role { background-color: #fff3e0; color: #ef6c00; }
+
+        .device-status { font-size: 0.8rem; }
+        .device-online { color: #0e9f6e; }
+        .device-offline { color: #e53e3e; }
+
+        .data-table th { background-color: var(--light-color); }
+
+        .module-content { display: none; }
+        .module-content.active { display: block; }
+
+        .progress { height: 8px; }
+
+        .ai-analysis-badge {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-basketball-ball me-2"></i>
+                智能篮球分析系统
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown">
+                            <i class="fas fa-user me-1"></i> <span id="currentUserName">加载中...</span>
+                        </a>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#" onclick="showModule('profile')">个人资料</a></li>
+                            <li><a class="dropdown-item" href="#" onclick="showModule('settings')">系统设置</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="#" onclick="logout()">退出登录</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- 侧边栏 -->
+            <div class="col-md-2 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link active" href="#" onclick="showModule('dashboard')">
+                                <i class="fas fa-tachometer-alt me-2"></i>控制面板
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" onclick="showModule('data-collection')">
+                                <i class="fas fa-database me-2"></i>数据采集与处理
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" onclick="showModule('training-analysis')">
+                                <i class="fas fa-running me-2"></i>训练分析与指导
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" onclick="showModule('game-analysis')">
+                                <i class="fas fa-trophy me-2"></i>比赛分析与决策
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" onclick="showModule('team-management')">
+                                <i class="fas fa-users me-2"></i>球队综合管理
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" onclick="showModule('reports')">
+                                <i class="fas fa-chart-bar me-2"></i>数据报告
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#" onclick="showModule('settings')">
+                                <i class="fas fa-cog me-2"></i>系统设置
+                            </a>
+                        </li>
+                    </ul>
+
+                    <div class="mt-4 p-3 bg-light rounded">
+                        <h6>用户角色</h6>
+                        <span id="userRoleBadge" class="user-role coach-role">加载中...</span>
+                        <div class="mt-2">
+                            <small id="lastLoginInfo" class="text-muted">上次登录: 加载中...</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 主内容区 -->
+            <div class="col-md-10 col-lg-10 ms-sm-auto px-md-4 py-4">
+
+                <!-- 控制面板模块 -->
+                <div id="dashboard" class="module-content active">
+                    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                        <h1 class="h2">控制面板</h1>
+                        <div class="btn-toolbar mb-2 mb-md-0">
+                            <div class="btn-group me-2">
+                                <button type="button" class="btn btn-sm btn-outline-primary">今日</button>
+                                <button type="button" class="btn btn-sm btn-outline-primary">本周</button>
+                                <button type="button" class="btn btn-sm btn-outline-primary">本月</button>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-primary">
+                                <i class="fas fa-plus me-1"></i> 新建分析
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 统计卡片 -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="dashboard-card stat-card">
+                                <div class="stat-value">24</div>
+                                <div class="stat-label">活跃球员</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="dashboard-card stat-card">
+                                <div class="stat-value">12</div>
+                                <div class="stat-label">本周训练次数</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="dashboard-card stat-card">
+                                <div class="stat-value">86%</div>
+                                <div class="stat-label">投篮命中率</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="dashboard-card stat-card">
+                                <div class="stat-value">3</div>
+                                <div class="stat-label">即将到来的比赛</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 系统特性展示 -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="dashboard-card">
+                                <div class="card-header d-flex align-items-center">
+                                    <div class="feature-icon">
+                                        <i class="fas fa-database"></i>
+                                    </div>
+                                    <div>
+                                        <h5 class="mb-0">智能数据采集与处理</h5>
+                                        <small class="text-muted">多源设备数据接入与处理</small>
+                                    </div>
+                                </div>
+                                <div class="card-body">
+                                    <p>系统支持高清摄像头、可穿戴传感器、智能篮球等多源设备数据接入，自动进行数据清洗、去噪和对齐处理。</p>
+                                    <div class="mt-3">
+                                        <span class="badge bg-primary me-1">数据接入</span>
+                                        <span class="badge bg-primary me-1">数据清洗</span>
+                                        <span class="badge bg-primary me-1">数据融合</span>
+                                        <span class="badge bg-primary">数据存储</span>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-primary mt-3" onclick="showModule('data-collection')">查看详情</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="dashboard-card">
+                                <div class="card-header d-flex align-items-center">
+                                    <div class="feature-icon">
+                                        <i class="fas fa-running"></i>
+                                    </div>
+                                    <div>
+                                        <h5 class="mb-0">AI驱动的训练分析与指导</h5>
+                                        <small class="text-muted">技术动作分析与体能监测</small>
+                                    </div>
+                                </div>
+                                <div class="card-body">
+                                    <p>基于计算机视觉技术分析球员技术动作，实时监测球员体能状态，利用VR/AR技术提供虚拟实战训练场景。</p>
+                                    <div class="mt-3">
+                                        <span class="badge bg-success me-1">动作分析</span>
+                                        <span class="badge bg-success me-1">体能监测</span>
+                                        <span class="badge bg-success me-1">VR训练</span>
+                                        <span class="badge bg-success">训练建议</span>
+                                    </div>
+                                    <button class="btn btn-sm btn-outline-success mt-3" onclick="showModule('training-analysis')">查看详情</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 数据可视化 -->
+                    <div class="row mb-4">
+                        <div class="col-md-8">
+                            <div class="dashboard-card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">球员表现趋势</h5>
+                                </div>
+                                <div class="card-body">
+                                    <canvas id="performanceChart" height="250"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="dashboard-card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">训练分布</h5>
+                                </div>
+                                <div class="card-body">
+                                    <canvas id="trainingChart" height="250"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 数据采集与处理模块 -->
+                <div id="data-collection" class="module-content">
+                    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                        <h1 class="h2">数据采集与处理</h1>
+                        <div class="btn-toolbar mb-2 mb-md-0">
+                            <button class="btn btn-sm btn-primary me-2">
+                                <i class="fas fa-sync-alt me-1"></i> 刷新设备状态
+                            </button>
+                            <button class="btn btn-sm btn-success">
+                                <i class="fas fa-plus me-1"></i> 添加新设备
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="dashboard-card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">设备状态监控</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="list-group list-group-flush">
+                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <i class="fas fa-video text-primary me-2"></i>
+                                                高清摄像头 #001
+                                            </div>
+                                            <span class="device-status device-online">在线</span>
+                                        </div>
+                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <i class="fas fa-heartbeat text-success me-2"></i>
+                                                可穿戴传感器 #023
+                                            </div>
+                                            <span class="device-status device-online">在线</span>
+                                        </div>
+                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <i class="fas fa-basketball-ball text-warning me-2"></i>
+                                                智能篮球 #015
+                                            </div>
+                                            <span class="device-status device-offline">离线</span>
+                                        </div>
+                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <i class="fas fa-microchip text-info me-2"></i>
+                                                运动传感器 #042
+                                            </div>
+                                            <span class="device-status device-online">在线</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-8">
+                            <div class="dashboard-card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">数据流监控</h5>
+                                </div>
+                                <div class="card-body">
+                                    <canvas id="dataFlowChart" height="200"></canvas>
+                                    <div class="row mt-3">
+                                        <div class="col-md-4">
+                                            <div class="text-center">
+                                                <div class="stat-value">2.4GB</div>
+                                                <div class="stat-label">今日数据量</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="text-center">
+                                                <div class="stat-value">98.2%</div>
+                                                <div class="stat-label">数据完整性</div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="text-center">
+                                                <div class="stat-value">45ms</div>
+                                                <div class="stat-label">平均延迟</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="dashboard-card">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0">数据质量报告</h5>
+                                    <button class="btn btn-sm btn-outline-primary">导出报告</button>
+                                </div>
+                                <div class="card-body">
+                                    <table class="table data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>数据类型</th>
+                                                <th>采集数量</th>
+                                                <th>数据质量</th>
+                                                <th>异常数据</th>
+                                                <th>处理状态</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td>视频数据</td>
+                                                <td>1,245 文件</td>
+                                                <td>
+                                                    <div class="progress">
+                                                        <div class="progress-bar bg-success" style="width: 95%"></div>
+                                                    </div>
+                                                    <small>95%</small>
+                                                </td>
+                                                <td>62</td>
+                                                <td><span class="badge bg-success">已完成</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td>运动数据</td>
+                                                <td>34,892 条</td>
+                                                <td>
+                                                    <div class="progress">
+                                                        <div class="progress-bar bg-warning" style="width: 87%"></div>
+                                                    </div>
+                                                    <small>87%</small>
+                                                </td>
+                                                <td>4,532</td>
+                                                <td><span class="badge bg-warning">处理中</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td>生理数据</td>
+                                                <td>12,456 条</td>
+                                                <td>
+                                                    <div class="progress">
+                                                        <div class="progress-bar bg-success" style="width: 92%"></div>
+                                                    </div>
+                                                    <small>92%</small>
+                                                </td>
+                                                <td>998</td>
+                                                <td><span class="badge bg-success">已完成</span></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 训练分析与指导模块 -->
+                <div id="training-analysis" class="module-content">
+                    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                        <h1 class="h2">训练分析与指导</h1>
+                        <div class="btn-toolbar mb-2 mb-md-0">
+                            <button class="btn btn-sm btn-primary me-2">
+                                <i class="fas fa-plus me-1"></i> 新建训练计划
+                            </button>
+                            <button class="btn btn-sm btn-success">
+                                <i class="fas fa-robot me-1"></i> AI分析建议
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="dashboard-card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">技术动作分析</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label">选择球员</label>
+                                        <select class="form-select">
+                                            <option>张三 - 后卫</option>
+                                            <option>李四 - 前锋</option>
+                                            <option>王五 - 中锋</option>
+                                        </select>
+                                    </div>
+                                    <div class="row text-center">
+                                        <div class="col-md-4 mb-3">
+                                            <div class="stat-value">88%</div>
+                                            <div class="stat-label">投篮姿势评分</div>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <div class="stat-value">92%</div>
+                                            <div class="stat-label">运球稳定性</div>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <div class="stat-value">76%</div>
+                                            <div class="stat-label">防守站位</div>
+                                        </div>
+                                    </div>
+                                    <div class="mt-3">
+                                        <h6>AI改进建议：</h6>
+                                        <ul class="list-unstyled">
+                                            <li><i class="fas fa-check text-success me-2"></i>提升防守时的脚步移动速度</li>
+                                            <li><i class="fas fa-check text-success me-2"></i>加强非主力手的运球训练</li>
+                                            <li><i class="fas fa-check text-success me-2"></i>优化投篮出手角度</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="dashboard-card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">体能状态监测</h5>
+                                </div>
+                                <div class="card-body">
+                                    <canvas id="fitnessChart" height="200"></canvas>
+                                    <div class="alert alert-warning mt-3">
+                                        <i class="fas fa-exclamation-triangle me-2"></i>
+                                        <strong>预警：</strong> 检测到2名球员体能状态异常，建议调整训练强度
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="dashboard-card">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <h5 class="mb-0">个性化训练建议</h5>
+                                    <span class="badge ai-analysis-badge">AI生成</span>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <div class="card h-100">
+                                                <div class="card-body text-center">
+                                                    <i class="fas fa-basketball-ball fa-2x text-primary mb-3"></i>
+                                                    <h6>投篮训练计划</h6>
+                                                    <p class="small">基于近期命中率数据优化</p>
+                                                    <button class="btn btn-sm btn-outline-primary">查看详情</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="card h-100">
+                                                <div class="card-body text-center">
+                                                    <i class="fas fa-running fa-2x text-success mb-3"></i>
+                                                    <h6>体能强化方案</h6>
+                                                    <p class="small">针对耐力短板设计</p>
+                                                    <button class="btn btn-sm btn-outline-success">查看详情</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="card h-100">
+                                                <div class="card-body text-center">
+                                                    <i class="fas fa-shield-alt fa-2x text-warning mb-3"></i>
+                                                    <h6>防守技巧训练</h6>
+                                                    <p class="small">提升防守效率</p>
+                                                    <button class="btn btn-sm btn-outline-warning">查看详情</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 比赛分析与决策模块 -->
+                <div id="game-analysis" class="module-content">
+                    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                        <h1 class="h2">比赛分析与决策支持</h1>
+                        <div class="btn-toolbar mb-2 mb-md-0">
+                            <button class="btn btn-sm btn-primary me-2">
+                                <i class="fas fa-robot me-1"></i> AI战术推荐
+                            </button>
+                            <button class="btn btn-sm btn-success">
+                                <i class="fas fa-chart-line me-1"></i> 实时分析
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="dashboard-card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">对手分析报告</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <h6>明日对手：雷霆队</h6>
+                                            <p class="small text-muted">近期战绩：8胜2负</p>
+                                        </div>
+                                        <div class="col-md-6 text-end">
+                                            <span class="badge bg-warning">进攻强势</span>
+                                            <span class="badge bg-info">防守严密</span>
+                                        </div>
+                                    </div>
+                                    <canvas id="opponentAnalysisChart" height="150"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="dashboard-card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">战术匹配度</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label>快速进攻</label>
+                                        <div class="progress mb-2">
+                                            <div class="progress-bar bg-success" style="width: 85%">85%</div>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label>区域防守</label>
+                                        <div class="progress mb-2">
+                                            <div class="progress-bar bg-warning" style="width: 72%">72%</div>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label>三分战术</label>
+                                        <div class="progress mb-2">
+                                            <div class="progress-bar bg-danger" style="width: 65%">65%</div>
+                                        </div>
+                                    </div>
+                                    <div class="alert alert-info mt-3">
+                                        <small>
+                                            <i class="fas fa-lightbulb me-1"></i>
+                                            <strong>AI建议：</strong> 推荐采用快速进攻战术，针对对手防守弱点
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="dashboard-card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">球员轮换建议</h5>
+                                </div>
+                                <div class="card-body">
+                                    <table class="table data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>位置</th>
+                                                <th>首发推荐</th>
+                                                <th>替补推荐</th>
+                                                <th>匹配度</th>
+                                                <th>预计表现</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td>控球后卫</td>
+                                                <td>张三</td>
+                                                <td>李四</td>
+                                                <td>
+                                                    <div class="progress">
+                                                        <div class="progress-bar bg-success" style="width: 92%"></div>
+                                                    </div>
+                                                </td>
+                                                <td><span class="badge bg-success">优秀</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td>得分后卫</td>
+                                                <td>王五</td>
+                                                <td>赵六</td>
+                                                <td>
+                                                    <div class="progress">
+                                                        <div class="progress-bar bg-warning" style="width: 78%"></div>
+                                                    </div>
+                                                </td>
+                                                <td><span class="badge bg-warning">良好</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td>小前锋</td>
+                                                <td>钱七</td>
+                                                <td>孙八</td>
+                                                <td>
+                                                    <div class="progress">
+                                                        <div class="progress-bar bg-success" style="width: 88%"></div>
+                                                    </div>
+                                                </td>
+                                                <td><span class="badge bg-success">优秀</span></td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 球队综合管理模块 -->
+                <div id="team-management" class="module-content">
+                    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                        <h1 class="h2">球队综合管理</h1>
+                        <div class="btn-toolbar mb-2 mb-md-0">
+                            <button class="btn btn-sm btn-primary me-2">
+                                <i class="fas fa-plus me-1"></i> 添加球员
+                            </button>
+                            <button class="btn btn-sm btn-success">
+                                <i class="fas fa-calendar me-1"></i> 安排训练
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="dashboard-card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">球员信息管理</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="table-responsive">
+                                        <table class="table table-sm">
+                                            <thead>
+                                                <tr>
+                                                    <th>姓名</th>
+                                                    <th>位置</th>
+                                                    <th>状态</th>
+                                                    <th>操作</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td>张三</td>
+                                                    <td>控球后卫</td>
+                                                    <td><span class="badge bg-success">健康</span></td>
+                                                    <td>
+                                                        <button class="btn btn-sm btn-outline-primary">详情</button>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>李四</td>
+                                                    <td>得分后卫</td>
+                                                    <td><span class="badge bg-warning">轻伤</span></td>
+                                                    <td>
+                                                        <button class="btn btn-sm btn-outline-primary">详情</button>
+                                                    </td>
+                                                </tr>
+                                                <tr>
+                                                    <td>王五</td>
+                                                    <td>小前锋</td>
+                                                    <td><span class="badge bg-success">健康</span></td>
+                                                    <td>
+                                                        <button class="btn btn-sm btn-outline-primary">详情</button>
+                                                    </td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="dashboard-card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">训练计划安排</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div id="trainingCalendar">
+                                        <div class="list-group list-group-flush">
+                                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <i class="fas fa-basketball-ball text-primary me-2"></i>
+                                                    <strong>投篮训练</strong>
+                                                    <br>
+                                                    <small class="text-muted">明天 09:00 - 11:00</small>
+                                                </div>
+                                                <span class="badge bg-primary">已安排</span>
+                                            </div>
+                                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <i class="fas fa-running text-success me-2"></i>
+                                                    <strong>体能训练</strong>
+                                                    <br>
+                                                    <small class="text-muted">后天 14:00 - 16:00</small>
+                                                </div>
+                                                <span class="badge bg-success">待确认</span>
+                                            </div>
+                                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                                <div>
+                                                    <i class="fas fa-shield-alt text-warning me-2"></i>
+                                                    <strong>防守战术训练</strong>
+                                                    <br>
+                                                    <small class="text-muted">周五 10:00 - 12:00</small>
+                                                </div>
+                                                <span class="badge bg-warning">计划中</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="dashboard-card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">球队数据概览</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row text-center">
+                                        <div class="col-md-2">
+                                            <div class="stat-value">86%</div>
+                                            <div class="stat-label">投篮命中率</div>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <div class="stat-value">42%</div>
+                                            <div class="stat-label">三分命中率</div>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <div class="stat-value">75%</div>
+                                            <div class="stat-label">罚球命中率</div>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <div class="stat-value">38.5</div>
+                                            <div class="stat-label">场均篮板</div>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <div class="stat-value">22.1</div>
+                                            <div class="stat-label">场均助攻</div>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <div class="stat-value">8.3</div>
+                                            <div class="stat-label">场均抢断</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 数据报告模块 -->
+                <div id="reports" class="module-content">
+                    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                        <h1 class="h2">数据报告与分析</h1>
+                        <div class="btn-toolbar mb-2 mb-md-0">
+                            <button class="btn btn-sm btn-primary me-2">
+                                <i class="fas fa-download me-1"></i> 导出报告
+                            </button>
+                            <button class="btn btn-sm btn-success">
+                                <i class="fas fa-sync-alt me-1"></i> 生成新报告
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="dashboard-card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">综合表现报告</h5>
+                                </div>
+                                <div class="card-body">
+                                    <canvas id="comprehensiveReportChart" height="250"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="dashboard-card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">报告类型</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="list-group list-group-flush">
+                                        <a href="#" class="list-group-item list-group-item-action">
+                                            <i class="fas fa-chart-line text-primary me-2"></i>
+                                            训练表现报告
+                                        </a>
+                                        <a href="#" class="list-group-item list-group-item-action">
+                                            <i class="fas fa-trophy text-success me-2"></i>
+                                            比赛分析报告
+                                        </a>
+                                        <a href="#" class="list-group-item list-group-item-action">
+                                            <i class="fas fa-heartbeat text-danger me-2"></i>
+                                            体能状态报告
+                                        </a>
+                                        <a href="#" class="list-group-item list-group-item-action">
+                                            <i class="fas fa-users text-info me-2"></i>
+                                            球队整体报告
+                                        </a>
+                                        <a href="#" class="list-group-item list-group-item-action">
+                                            <i class="fas fa-robot text-warning me-2"></i>
+                                            AI深度分析报告
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="dashboard-card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">历史报告</h5>
+                                </div>
+                                <div class="card-body">
+                                    <table class="table data-table">
+                                        <thead>
+                                            <tr>
+                                                <th>报告名称</th>
+                                                <th>生成时间</th>
+                                                <th>报告类型</th>
+                                                <th>数据范围</th>
+                                                <th>操作</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td>2024赛季中期分析报告</td>
+                                                <td>2024-01-15</td>
+                                                <td><span class="badge bg-primary">综合报告</span></td>
+                                                <td>全队数据</td>
+                                                <td>
+                                                    <button class="btn btn-sm btn-outline-primary me-1">查看</button>
+                                                    <button class="btn btn-sm btn-outline-success">下载</button>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>张三个人技术分析</td>
+                                                <td>2024-01-14</td>
+                                                <td><span class="badge bg-success">个人报告</span></td>
+                                                <td>个人数据</td>
+                                                <td>
+                                                    <button class="btn btn-sm btn-outline-primary me-1">查看</button>
+                                                    <button class="btn btn-sm btn-outline-success">下载</button>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>对阵雷霆队赛前分析</td>
+                                                <td>2024-01-13</td>
+                                                <td><span class="badge bg-warning">比赛报告</span></td>
+                                                <td>对手数据</td>
+                                                <td>
+                                                    <button class="btn btn-sm btn-outline-primary me-1">查看</button>
+                                                    <button class="btn btn-sm btn-outline-success">下载</button>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 系统设置模块 -->
+                <div id="settings" class="module-content">
+                    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                        <h1 class="h2">系统设置</h1>
+                        <div class="btn-toolbar mb-2 mb-md-0">
+                            <button class="btn btn-sm btn-success me-2">
+                                <i class="fas fa-save me-1"></i> 保存设置
+                            </button>
+                            <button class="btn btn-sm btn-outline-secondary">
+                                <i class="fas fa-undo me-1"></i> 恢复默认
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="dashboard-card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">用户权限管理</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label">角色管理</label>
+                                        <select class="form-select">
+                                            <option>主教练 - 完全权限</option>
+                                            <option>助理教练 - 训练管理权限</option>
+                                            <option>球员 - 个人数据查看权限</option>
+                                            <option>数据分析师 - 数据分析权限</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">权限设置</label>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" checked>
+                                            <label class="form-check-label">数据查看权限</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" checked>
+                                            <label class="form-check-label">数据分析权限</label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox">
+                                            <label class="form-check-label">系统管理权限</label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="dashboard-card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">系统配置</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label class="form-label">数据存储位置</label>
+                                        <input type="text" class="form-control" value="/data/basketball/">
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">自动备份频率</label>
+                                        <select class="form-select">
+                                            <option>每天</option>
+                                            <option selected>每周</option>
+                                            <option>每月</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">AI分析模型</label>
+                                        <select class="form-select">
+                                            <option>标准模型</option>
+                                            <option selected>高级模型</option>
+                                            <option>专业模型</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="dashboard-card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">设备连接设置</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <div class="form-check form-switch mb-3">
+                                                <input class="form-check-input" type="checkbox" checked>
+                                                <label class="form-check-label">高清摄像头自动连接</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-check form-switch mb-3">
+                                                <input class="form-check-input" type="checkbox" checked>
+                                                <label class="form-check-label">可穿戴设备监控</label>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="form-check form-switch mb-3">
+                                                <input class="form-check-input" type="checkbox">
+                                                <label class="form-check-label">智能篮球数据采集</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 个人资料模块 -->
+                <div id="profile" class="module-content">
+                    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                        <h1 class="h2">个人资料</h1>
+                        <button class="btn btn-sm btn-primary">
+                            <i class="fas fa-edit me-1"></i> 编辑资料
+                        </button>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="dashboard-card text-center">
+                                <div class="card-body">
+                                    <img src="https://via.placeholder.com/150" class="rounded-circle mb-3" alt="头像">
+                                    <h5 id="profileName">加载中...</h5>
+                                    <p class="text-muted" id="profileRole">加载中...</p>
+                                    <div id="profileRoleBadge" class="user-role coach-role">加载中...</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-8">
+                            <div class="dashboard-card">
+                                <div class="card-header">
+                                    <h5 class="mb-0">基本信息</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <p><strong>姓名：</strong> <span id="profileFullName">加载中...</span></p>
+                                            <p><strong>职位：</strong> <span id="profilePosition">加载中...</span></p>
+                                            <p><strong>球队：</strong> <span id="profileTeam">加载中...</span></p>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <p><strong>邮箱：</strong> <span id="profileEmail">加载中...</span></p>
+                                            <p><strong>电话：</strong> <span id="profilePhone">加载中...</span></p>
+                                            <p><strong>入职时间：</strong> <span id="profileJoinDate">加载中...</span></p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- 消息提示 -->
+    <div id="messageAlert" class="alert alert-dismissible fade position-fixed top-0 end-0 m-3" style="display: none; z-index: 9999;">
+        <span id="messageText"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 当前用户信息
+        let currentUser = null;
+
+        // 显示消息
+        function showMessage(message, type = 'success') {
+            const alert = document.getElementById('messageAlert');
+            const messageText = document.getElementById('messageText');
+
+            alert.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 end-0 m-3`;
+            messageText.textContent = message;
+            alert.style.display = 'block';
+
+            setTimeout(() => {
+                alert.style.display = 'none';
+            }, 5000);
+        }
+
+        // 获取角色显示文本
+        function getRoleDisplayText(role) {
+            const roleMap = {
+                'coach': '主教练',
+                'assistant_coach': '助理教练',
+                'player': '球员',
+                'analyst': '数据分析师',
+                'manager': '经理'
+            };
+            return roleMap[role] || role;
+        }
+
+        // 获取角色样式类
+        function getRoleClass(role) {
+            const roleClassMap = {
+                'coach': 'coach-role',
+                'assistant_coach': 'coach-role',
+                'player': 'player-role',
+                'analyst': 'analyst-role',
+                'manager': 'manager-role'
+            };
+            return roleClassMap[role] || 'coach-role';
+        }
+
+        // 更新用户界面
+        function updateUserInterface(user) {
+            // 更新导航栏用户名
+            document.getElementById('currentUserName').textContent = user.full_name || user.username;
+
+            // 更新侧边栏用户信息
+            document.getElementById('userRoleBadge').textContent = getRoleDisplayText(user.role);
+            document.getElementById('userRoleBadge').className = `user-role ${getRoleClass(user.role)}`;
+
+            const lastLogin = localStorage.getItem('lastLogin');
+            if (lastLogin) {
+                const loginTime = new Date(lastLogin).toLocaleString('zh-CN');
+                document.getElementById('lastLoginInfo').textContent = `上次登录: ${loginTime}`;
+            }
+
+            // 更新个人资料页面
+            document.getElementById('profileName').textContent = user.full_name || user.username;
+            document.getElementById('profileRole').textContent = getRoleDisplayText(user.role);
+            document.getElementById('profileRoleBadge').textContent = getRoleDisplayText(user.role);
+            document.getElementById('profileRoleBadge').className = `user-role ${getRoleClass(user.role)}`;
+            document.getElementById('profileFullName').textContent = user.full_name || user.username;
+            document.getElementById('profilePosition').textContent = getRoleDisplayText(user.role);
+            document.getElementById('profileTeam').textContent = user.team_name || '未设置';
+            document.getElementById('profileEmail').textContent = user.email || '未设置';
+            document.getElementById('profilePhone').textContent = user.phone || '未设置';
+            document.getElementById('profileJoinDate').textContent = user.join_date || '2023-01-15';
+        }
+
+        // 加载用户信息
+        async function loadUserInfo() {
+            try {
+                // 首先尝试从本地存储加载
+                const savedUser = localStorage.getItem('currentUser');
+                if (savedUser) {
+                    currentUser = JSON.parse(savedUser);
+                    updateUserInterface(currentUser);
+                    return;
+                }
+
+                // 如果本地存储没有，尝试从API获取
+                const response = await fetch('/api/user/profile');
+                const result = await response.json();
+
+                if (result.success) {
+                    currentUser = result.user;
+                    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                    updateUserInterface(currentUser);
+                } else {
+                    // 如果API也获取失败，跳转到登录页
+                    window.location.href = '/';
+                }
+            } catch (error) {
+                console.error('加载用户信息失败:', error);
+                // 使用模拟数据作为后备
+                const mockUser = {
+                    username: 'demo_user',
+                    full_name: '演示用户',
+                    role: 'coach',
+                    team_name: '演示球队',
+                    email: 'demo@example.com'
+                };
+                currentUser = mockUser;
+                updateUserInterface(mockUser);
+                showMessage('使用演示数据模式', 'info');
+            }
+        }
+
+        // 退出登录
+        async function logout() {
+            try {
+                // 调用退出API
+                const response = await fetch('/api/logout', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    showMessage('退出登录成功', 'success');
+                }
+            } catch (error) {
+                console.error('退出API调用失败:', error);
+            } finally {
+                // 清除本地存储
+                localStorage.removeItem('currentUser');
+                localStorage.removeItem('lastLogin');
+                localStorage.removeItem('rememberMe');
+                localStorage.removeItem('lastUsername');
+
+                // 跳转到登录页
+                setTimeout(() => {
+                    window.location.href = '/';
+                }, 1000);
+            }
+        }
+
+        // 模块切换功能
+        function showModule(moduleId) {
+            // 隐藏所有模块
+            document.querySelectorAll('.module-content').forEach(module => {
+                module.classList.remove('active');
+            });
+
+            // 显示选中的模块
+            document.getElementById(moduleId).classList.add('active');
+
+            // 更新侧边栏激活状态
+            document.querySelectorAll('.sidebar .nav-link').forEach(link => {
+                link.classList.remove('active');
+            });
+
+            // 重新初始化图表（如果需要）
+            if (moduleId === 'dashboard') {
+                initializeDashboardCharts();
+            } else if (moduleId === 'data-collection') {
+                initializeDataCollectionCharts();
+            } else if (moduleId === 'training-analysis') {
+                initializeTrainingAnalysisCharts();
+            } else if (moduleId === 'game-analysis') {
+                initializeGameAnalysisCharts();
+            } else if (moduleId === 'reports') {
+                initializeReportsCharts();
+            }
+        }
+
+        // 图表初始化函数
+        function initializeDashboardCharts() {
+            // 球员表现趋势图
+            const performanceCtx = document.getElementById('performanceChart').getContext('2d');
+            new Chart(performanceCtx, {
+                type: 'line',
+                data: {
+                    labels: ['1月', '2月', '3月', '4月', '5月', '6月'],
+                    datasets: [
+                        {
+                            label: '投篮命中率',
+                            data: [75, 78, 82, 80, 85, 88],
+                            borderColor: '#3f83f8',
+                            backgroundColor: 'rgba(63, 131, 248, 0.1)',
+                            tension: 0.3,
+                            fill: true
+                        },
+                        {
+                            label: '三分命中率',
+                            data: [35, 38, 40, 42, 45, 48],
+                            borderColor: '#e53e3e',
+                            backgroundColor: 'rgba(229, 62, 62, 0.1)',
+                            tension: 0.3,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { position: 'top' } },
+                    scales: { y: { beginAtZero: false, min: 30, max: 100 } }
+                }
+            });
+
+            // 训练分布图
+            const trainingCtx = document.getElementById('trainingChart').getContext('2d');
+            new Chart(trainingCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['技术训练', '战术训练', '体能训练', '比赛模拟'],
+                    datasets: [{
+                        data: [30, 25, 35, 10],
+                        backgroundColor: ['#3f83f8', '#0e9f6e', '#e53e3e', '#9061f9']
+                    }]
+                },
+                options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+            });
+        }
+
+        function initializeDataCollectionCharts() {
+            const dataFlowCtx = document.getElementById('dataFlowChart').getContext('2d');
+            new Chart(dataFlowCtx, {
+                type: 'line',
+                data: {
+                    labels: ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00'],
+                    datasets: [{
+                        label: '数据流量 (MB/s)',
+                        data: [120, 150, 180, 135, 200, 165],
+                        borderColor: '#3f83f8',
+                        backgroundColor: 'rgba(63, 131, 248, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function initializeTrainingAnalysisCharts() {
+            const fitnessCtx = document.getElementById('fitnessChart').getContext('2d');
+            new Chart(fitnessCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['耐力', '速度', '力量', '敏捷', '爆发力'],
+                    datasets: [{
+                        label: '当前体能',
+                        data: [85, 78, 92, 80, 75],
+                        backgroundColor: '#3f83f8'
+                    }, {
+                        label: '目标体能',
+                        data: [90, 85, 95, 85, 85],
+                        backgroundColor: '#0e9f6e'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { position: 'top' } }
+                }
+            });
+        }
+
+        function initializeGameAnalysisCharts() {
+            const opponentCtx = document.getElementById('opponentAnalysisChart').getContext('2d');
+            new Chart(opponentCtx, {
+                type: 'radar',
+                data: {
+                    labels: ['进攻', '防守', '篮板', '助攻', '三分', '内线'],
+                    datasets: [{
+                        label: '雷霆队',
+                        data: [85, 78, 82, 75, 88, 80],
+                        backgroundColor: 'rgba(229, 62, 62, 0.2)',
+                        borderColor: '#e53e3e'
+                    }, {
+                        label: '我队',
+                        data: [82, 85, 78, 88, 75, 82],
+                        backgroundColor: 'rgba(63, 131, 248, 0.2)',
+                        borderColor: '#3f83f8'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { position: 'top' } }
+                }
+            });
+        }
+
+        function initializeReportsCharts() {
+            const reportCtx = document.getElementById('comprehensiveReportChart').getContext('2d');
+            new Chart(reportCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['投篮', '三分', '罚球', '篮板', '助攻', '抢断'],
+                    datasets: [{
+                        label: '当前赛季',
+                        data: [86, 42, 75, 38.5, 22.1, 8.3],
+                        backgroundColor: '#3f83f8'
+                    }, {
+                        label: '上赛季',
+                        data: [82, 38, 72, 35.2, 20.5, 7.8],
+                        backgroundColor: '#0e9f6e'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { position: 'top' } }
+                }
+            });
+        }
+
+        // 页面加载时初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 加载用户信息
+            loadUserInfo();
+
+            // 初始化仪表板图表
+            initializeDashboardCharts();
+        });
+    </script>
+</body>
+</html>

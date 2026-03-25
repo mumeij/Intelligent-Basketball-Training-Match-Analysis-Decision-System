@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能篮球系统 - 登录</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #1a56db;
+            --secondary-color: #3f83f8;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .login-container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .login-header {
+            background: var(--primary-color);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .login-body {
+            padding: 2rem;
+        }
+
+        .form-control {
+            border-radius: 8px;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            transition: all 0.3s;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.1);
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .btn-primary:hover {
+            background: var(--secondary-color);
+            transform: translateY(-2px);
+        }
+
+        .login-tabs .nav-link {
+            border: none;
+            padding: 1rem 2rem;
+            font-weight: 600;
+            color: #64748b;
+        }
+
+        .login-tabs .nav-link.active {
+            color: var(--primary-color);
+            border-bottom: 3px solid var(--primary-color);
+            background: none;
+        }
+
+        .role-badge {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+        }
+
+        .demo-account {
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+
+        .demo-account:hover {
+            background-color: #f8fafc;
+            border-color: var(--primary-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-8 col-lg-6">
+                <div class="login-container">
+                    <!-- 头部 -->
+                    <div class="login-header">
+                        <i class="fas fa-basketball-ball fa-3x mb-3"></i>
+                        <h1>智能篮球训练与比赛分析决策系统</h1>
+                        <p class="mb-0">数据驱动决策，科技赋能训练</p>
+                    </div>
+
+                    <!-- 标签页 -->
+                    <ul class="nav nav-tabs login-tabs" id="authTabs">
+                        <li class="nav-item">
+                            <a class="nav-link active" data-bs-toggle="tab" href="#login">登录</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" data-bs-toggle="tab" href="#register">注册</a>
+                        </li>
+                    </ul>
+
+                    <!-- 标签内容 -->
+                    <div class="tab-content">
+                        <!-- 登录表单 -->
+                        <div class="tab-pane fade show active" id="login">
+                            <div class="login-body">
+                                <form id="loginForm">
+                                    <div class="mb-3">
+                                        <label class="form-label">用户名</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="fas fa-user"></i></span>
+                                            <input type="text" class="form-control" name="username" placeholder="请输入用户名" required>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">密码</label>
+                                        <div class="input-group">
+                                            <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                                            <input type="password" class="form-control" name="password" placeholder="请输入密码" required>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-3 form-check">
+                                        <input type="checkbox" class="form-check-input" id="rememberMe">
+                                        <label class="form-check-label" for="rememberMe">记住我</label>
+                                    </div>
+
+                                    <button type="submit" class="btn btn-primary w-100 mb-3">
+                                        <i class="fas fa-sign-in-alt me-2"></i>登录
+                                    </button>
+
+                                    <div class="text-center">
+                                        <a href="#" class="text-muted">忘记密码？</a>
+                                    </div>
+                                </form>
+
+                                <!-- 演示账户 -->
+                                <div class="mt-4 p-3 bg-light rounded">
+                                    <h6>演示账户（点击快速登录）：</h6>
+                                    <div class="demo-account" onclick="fillDemoAccount('coach_zhao', 'password123')">
+                                        <strong>教练账户</strong><br>
+                                        <small>用户名: coach_zhao | 密码: password123</small>
+                                    </div>
+                                    <div class="demo-account" onclick="fillDemoAccount('player_zhang', 'password123')">
+                                        <strong>球员账户</strong><br>
+                                        <small>用户名: player_zhang | 密码: password123</small>
+                                    </div>
+                                    <div class="demo-account" onclick="fillDemoAccount('analyst_li', 'password123')">
+                                        <strong>分析师账户</strong><br>
+                                        <small>用户名: analyst_li | 密码: password123</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 注册表单 -->
+                        <div class="tab-pane fade" id="register">
+                            <div class="login-body">
+                                <form id="registerForm">
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">用户名 *</label>
+                                            <input type="text" class="form-control" name="username" required>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">邮箱 *</label>
+                                            <input type="email" class="form-control" name="email" required>
+                                        </div>
+                                    </div>
+
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">密码 *</label>
+                                            <input type="password" class="form-control" name="password" required>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">确认密码 *</label>
+                                            <input type="password" class="form-control" name="confirm_password" required>
+                                        </div>
+                                    </div>
+
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">姓名</label>
+                                            <input type="text" class="form-control" name="full_name">
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <label class="form-label">角色</label>
+                                            <select class="form-select" name="role">
+                                                <option value="coach">教练</option>
+                                                <option value="assistant_coach">助理教练</option>
+                                                <option value="player">球员</option>
+                                                <option value="analyst">分析师</option>
+                                                <option value="manager">经理</option>
+                                            </select>
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label class="form-label">球队名称</label>
+                                        <input type="text" class="form-control" name="team_name">
+                                    </div>
+
+                                    <button type="submit" class="btn btn-primary w-100">
+                                        <i class="fas fa-user-plus me-2"></i>注册
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 消息提示 -->
+                <div id="messageAlert" class="alert alert-dismissible fade mt-3" style="display: none;">
+                    <span id="messageText"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 当前用户信息
+        let currentUser = null;
+
+        // 显示消息
+        function showMessage(message, type = 'success') {
+            const alert = document.getElementById('messageAlert');
+            const messageText = document.getElementById('messageText');
+
+            alert.className = `alert alert-${type} alert-dismissible fade show mt-3`;
+            messageText.textContent = message;
+            alert.style.display = 'block';
+
+            setTimeout(() => {
+                alert.style.display = 'none';
+            }, 5000);
+        }
+
+        // 填充演示账户
+        function fillDemoAccount(username, password) {
+            document.querySelector('input[name="username"]').value = username;
+            document.querySelector('input[name="password"]').value = password;
+            showMessage(`已填充 ${username} 账户信息`, 'info');
+        }
+
+        // 模拟API响应数据
+        const demoUsers = {
+            'coach_zhao': {
+                id: 1,
+                username: 'coach_zhao',
+                full_name: '赵教练',
+                role: 'coach',
+                team_name: '猛虎队',
+                email: 'coach.zhao@example.com'
+            },
+            'player_zhang': {
+                id: 2,
+                username: 'player_zhang',
+                full_name: '张三',
+                role: 'player',
+                team_name: '猛虎队',
+                email: 'zhang.san@example.com'
+            },
+            'analyst_li': {
+                id: 3,
+                username: 'analyst_li',
+                full_name: '李分析师',
+                role: 'analyst',
+                team_name: '猛虎队',
+                email: 'li.analyst@example.com'
+            }
+        };
+
+        // 模拟登录API
+        function mockLoginApi(username, password) {
+            return new Promise((resolve, reject) => {
+                setTimeout(() => {
+                    // 检查是否是演示账户
+                    if (demoUsers[username] && password === 'password123') {
+                        resolve({
+                            success: true,
+                            message: '登录成功',
+                            user: demoUsers[username],
+                            redirect_url: '/main'  // 添加重定向URL
+                        });
+                    } else {
+                        resolve({
+                            success: false,
+                            message: '用户名或密码错误'
+                        });
+                    }
+                }, 1000); // 模拟网络延迟
+            });
+        }
+
+        // 模拟注册API
+        function mockRegisterApi(userData) {
+            return new Promise((resolve, reject) => {
+                setTimeout(() => {
+                    // 检查用户名是否已存在
+                    if (demoUsers[userData.username]) {
+                        resolve({
+                            success: false,
+                            message: '用户名已存在'
+                        });
+                    } else {
+                        resolve({
+                            success: true,
+                            message: '注册成功'
+                        });
+                    }
+                }, 1000);
+            });
+        }
+
+        // 保存用户信息到本地存储
+        function saveUserToLocalStorage(user) {
+            localStorage.setItem('currentUser', JSON.stringify(user));
+            localStorage.setItem('lastLogin', new Date().toISOString());
+        }
+
+        // 登录表单提交
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const formData = new FormData(this);
+            const data = {
+                username: formData.get('username'),
+                password: formData.get('password')
+            };
+
+            const submitBtn = this.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+
+            // 显示加载状态
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>登录中...';
+            submitBtn.disabled = true;
+
+            try {
+                // 首先尝试调用真实API
+                let result;
+                try {
+                    const response = await fetch('/api/login', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(data)
+                    });
+                    result = await response.json();
+                } catch (error) {
+                    // 如果真实API调用失败，使用模拟API
+                    console.log('真实API不可用，使用模拟登录');
+                    result = await mockLoginApi(data.username, data.password);
+                }
+
+                if (result.success) {
+                    showMessage('登录成功！正在跳转...', 'success');
+                    currentUser = result.user;
+
+                    // 保存用户信息
+                    saveUserToLocalStorage(result.user);
+
+                    setTimeout(() => {
+                        // 使用API返回的重定向URL或默认URL
+                        const redirectUrl = result.redirect_url || '/main';
+                        window.location.href = redirectUrl;
+                    }, 1000);
+                } else {
+                    showMessage(result.message, 'danger');
+                }
+            } catch (error) {
+                console.error('登录错误:', error);
+                showMessage('登录失败，请检查网络连接', 'danger');
+            } finally {
+                // 恢复按钮状态
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        });
+
+        // 注册表单提交
+        document.getElementById('registerForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const formData = new FormData(this);
+            const password = formData.get('password');
+            const confirmPassword = formData.get('confirm_password');
+
+            if (password !== confirmPassword) {
+                showMessage('两次输入的密码不一致', 'danger');
+                return;
+            }
+
+            const data = {
+                username: formData.get('username'),
+                email: formData.get('email'),
+                password: password,
+                full_name: formData.get('full_name'),
+                role: formData.get('role'),
+                team_name: formData.get('team_name')
+            };
+
+            const submitBtn = this.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+
+            // 显示加载状态
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>注册中...';
+            submitBtn.disabled = true;
+
+            try {
+                let result;
+                try {
+                    const response = await fetch('/api/register', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(data)
+                    });
+                    result = await response.json();
+                } catch (error) {
+                    // 如果真实API调用失败，使用模拟API
+                    console.log('真实API不可用，使用模拟注册');
+                    result = await mockRegisterApi(data);
+                }
+
+                if (result.success) {
+                    showMessage('注册成功！请登录', 'success');
+                    // 切换到登录标签
+                    const loginTab = new bootstrap.Tab(document.querySelector('#authTabs .nav-link'));
+                    loginTab.show();
+                    // 清空表单
+                    this.reset();
+                } else {
+                    showMessage(result.message, 'danger');
+                }
+            } catch (error) {
+                console.error('注册错误:', error);
+                showMessage('注册失败，请稍后重试', 'danger');
+            } finally {
+                // 恢复按钮状态
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        });
+
+        // 页面加载时检查是否已登录
+        window.addEventListener('load', async () => {
+            try {
+                // 检查本地存储中是否有用户信息
+                const savedUser = localStorage.getItem('currentUser');
+                if (savedUser) {
+                    currentUser = JSON.parse(savedUser);
+                    // 如果有用户信息，直接跳转到主系统
+                    window.location.href = '/main';
+                    return;
+                }
+
+                // 检查真实API的登录状态
+                const response = await fetch('/api/user/profile');
+                const result = await response.json();
+
+                if (result.success) {
+                    window.location.href = '/main';
+                }
+            } catch (error) {
+                // API不可用，继续显示登录页面
+                console.log('API检查失败，显示登录页面');
+            }
+        });
+
+        // 自动填充上次登录的用户名（如果记住我）
+        window.addEventListener('load', () => {
+            const rememberMe = localStorage.getItem('rememberMe');
+            const lastUsername = localStorage.getItem('lastUsername');
+
+            if (rememberMe === 'true' && lastUsername) {
+                document.querySelector('input[name="username"]').value = lastUsername;
+                document.getElementById('rememberMe').checked = true;
+            }
+        });
+
+        // 记住我功能
+        document.getElementById('rememberMe').addEventListener('change', function() {
+            if (this.checked) {
+                const username = document.querySelector('input[name="username"]').value;
+                if (username) {
+                    localStorage.setItem('rememberMe', 'true');
+                    localStorage.setItem('lastUsername', username);
+                }
+            } else {
+                localStorage.removeItem('rememberMe');
+                localStorage.removeItem('lastUsername');
+            }
+        });
+    </script>
+</body>
+</html>
